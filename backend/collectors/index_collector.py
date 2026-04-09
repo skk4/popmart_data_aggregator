@@ -13,7 +13,14 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
-from backend.config import BAIDU_INDEX_KEYWORDS, DB_PATH, DEFAULT_STOCK_CODE
+from backend.config import (
+    BAIDU_INDEX_KEYWORDS,
+    DB_PATH,
+    DEFAULT_STOCK_CODE,
+    TWITTER_KEYWORDS,
+    BIRD_COOKIE_SOURCES,
+    BIRD_NODE_PATH,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +176,7 @@ def collect_twitter_sentiment(
     若失败则自动回退至获取模拟数据。
     """
     if keywords is None:
-        keywords = BAIDU_INDEX_KEYWORDS
+        keywords = TWITTER_KEYWORDS
 
     conn = _get_conn()
     total_inserted = 0
@@ -178,8 +185,12 @@ def collect_twitter_sentiment(
     for keyword in keywords:
         try:
             logger.info(f"[Twitter指数] 拉取关键词: {keyword}")
-            # 指定 Node 版本来运行 bird
-            cmd = f'export PATH="$HOME/.nvm/versions/node/v20.20.1/bin:$PATH" && npx -y @steipete/bird@0.8.0 search "{keyword}" -n {limit} --json'
+            
+            # 使用配置中的 cookie sources 拼接命令行参数
+            cookie_flags = " ".join([f"--cookie-source {s}" for s in BIRD_COOKIE_SOURCES])
+            
+            # 动态使用环境变量配置好的 Node 版本和 Cookie Source 参数
+            cmd = f'export PATH="{BIRD_NODE_PATH}:$PATH" && bird search "{keyword}" -n {limit} {cookie_flags} --json'
             output = subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.DEVNULL)
             
             # bird output 是多行的 JSON 对象或一个 JSON 数组

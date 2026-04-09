@@ -25,5 +25,10 @@ API_HOST = os.getenv("API_HOST", "0.0.0.0")
 API_PORT = int(os.getenv("API_PORT", "8000"))
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
 
-# ── 百度指数关键词 ─────────────────────────────────
-BAIDU_INDEX_KEYWORDS = os.getenv("BAIDU_KEYWORDS", "泡泡玛特,POPMART,LABUBU").split(",")
+# ── 百度指数 / 社交媒体关键词 ────────────────────
+BAIDU_INDEX_KEYWORDS = os.getenv("KEYWORDS", "泡泡玛特,POPMART,labubu,popmart").split(",")
+
+# ── Twitter / Bird 配置 ──────────────────────────
+TWITTER_KEYWORDS = os.getenv("TWITTER_KEYWORDS", "popmart,labubu").split(",")
+BIRD_COOKIE_SOURCES = os.getenv("BIRD_COOKIE_SOURCES", "safari,chrome").split(",")
+BIRD_NODE_PATH = os.getenv("BIRD_NODE_PATH", "$HOME/.nvm/versions/node/v22.22.2/bin")
