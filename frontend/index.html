@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>泡泡玛特数据聚合平台 | POP MART Data Aggregator</title>
+    <meta name="description" content="泡泡玛特(09992.HK)上市公司数据收集聚合平台 — 行情、财务、产品日历、周期分析">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <link rel="stylesheet" href="/assets/index.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🫧</span>
+                    <span class="logo-text">POP MART<br><small>Data Aggregator</small></span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label">仪表盘</span>
+                </a>
+                <a href="#" class="nav-item" data-page="stock" id="nav-stock">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-label">行情数据</span>
+                </a>
+                <a href="#" class="nav-item" data-page="products" id="nav-products">
+                    <span class="nav-icon">🎁</span>
+                    <span class="nav-label">产品日历</span>
+                </a>
+                <a href="#" class="nav-item" data-page="finance" id="nav-finance">
+                    <span class="nav-icon">💰</span>
+                    <span class="nav-label">财务数据</span>
+                </a>
+                <a href="#" class="nav-item" data-page="cycles" id="nav-cycles">
+                    <span class="nav-icon">🔄</span>
+                    <span class="nav-label">周期分析</span>
+                </a>
+                <a href="#" class="nav-item" data-page="sentiment" id="nav-sentiment">
+                    <span class="nav-icon">🔥</span>
+                    <span class="nav-label">舆情热度</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="stock-badge">
+                    <span class="badge-code">09992.HK</span>
+                    <span class="badge-name">泡泡玛特</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+                    <h1 id="page-title">仪表盘</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="price-display" id="price-display">
+                        <span class="price-label">最新价</span>
+                        <span class="price-value" id="latest-price">--</span>
+                        <span class="price-change" id="price-change">--%</span>
+                    </div>
+                    <button class="btn btn-primary btn-sm" id="btn-refresh" title="刷新数据">
+                        <span class="btn-icon">🔄</span> 刷新
+                    </button>
+                </div>
+            </header>
+
+            <!-- Page: Dashboard -->
+            <div class="page active" id="page-dashboard">
+                <!-- Stats Cards Row -->
+                <div class="stats-row">
+                    <div class="stat-card glass">
+                        <div class="stat-icon">📅</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-trading-days">--</span>
+                            <span class="stat-label">交易日数据</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass">
+                        <div class="stat-icon">🎁</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-product-events">--</span>
+                            <span class="stat-label">产品事件</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-latest-revenue">--</span>
+                            <span class="stat-label">最近营收</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass">
+                        <div class="stat-icon">🔄</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="stat-cycle-events">--</span>
+                            <span class="stat-label">周期事件</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Chart -->
+                <div class="card glass chart-card">
+                    <div class="card-header">
+                        <h2>📈 收盘价走势</h2>
+                        <div class="chart-controls">
+                            <button class="chip active" data-range="90">3M</button>
+                            <button class="chip" data-range="180">6M</button>
+                            <button class="chip" data-range="365">1Y</button>
+                            <button class="chip" data-range="9999">ALL</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="main-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Two-column Cards -->
+                <div class="grid-2">
+                    <!-- Upcoming Events -->
+                    <div class="card glass">
+                        <div class="card-header">
+                            <h2>🎁 近期产品事件</h2>
+                        </div>
+                        <div class="card-body" id="upcoming-events">
+                            <div class="loading-shimmer"></div>
+                        </div>
+                    </div>
+                    <!-- Cycle Timeline -->
+                    <div class="card glass">
+                        <div class="card-header">
+                            <h2>🔄 周期节律</h2>
+                        </div>
+                        <div class="card-body" id="cycle-timeline">
+                            <div class="loading-shimmer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Stock -->
+            <div class="page" id="page-stock">
+                <div class="card glass chart-card">
+                    <div class="card-header">
+                        <h2>📈 日线行情</h2>
+                        <div class="chart-controls">
+                            <button class="chip active" data-range="90">3M</button>
+                            <button class="chip" data-range="180">6M</button>
+                            <button class="chip" data-range="365">1Y</button>
+                            <button class="chip" data-range="9999">ALL</button>
+                        </div>
+                    </div>
+                    <div class="chart-container chart-container-lg">
+                        <canvas id="stock-chart"></canvas>
+                    </div>
+                </div>
+                <div class="card glass">
+                    <div class="card-header">
+                        <h2>成交量</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="volume-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Products -->
+            <div class="page" id="page-products">
+                <div class="card glass">
+                    <div class="card-header">
+                        <h2>🎁 产品发布日历</h2>
+                        <div class="card-actions">
+                            <select id="product-filter" class="select-input">
+                                <option value="">全部分类</option>
+                                <option value="blind_box">盲盒</option>
+                                <option value="collaboration">联名</option>
+                                <option value="store">门店</option>
+                                <option value="exhibition">展会</option>
+                                <option value="other">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-body" id="products-list">
+                        <div class="loading-shimmer"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Finance -->
+            <div class="page" id="page-finance">
+                <div class="card glass">
+                    <div class="card-header">
+                        <h2>💰 财务报表</h2>
+                        <button class="btn btn-secondary btn-sm" id="btn-refresh-finance">
+                            <span class="btn-icon">🔄</span> 拉取财务数据
+                        </button>
+                    </div>
+                    <div class="card-body" id="finance-table">
+                        <div class="loading-shimmer"></div>
+                    </div>
+                </div>
+                <div class="card glass chart-card">
+                    <div class="card-header">
+                        <h2>📊 营收与利润趋势</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="finance-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Cycles -->
+            <div class="page" id="page-cycles">
+                <div class="card glass">
+                    <div class="card-header">
+                        <h2>🔄 周期事件全览</h2>
+                        <div class="card-actions">
+                            <select id="cycle-filter" class="select-input">
+                                <option value="">全部</option>
+                                <option value="ecommerce">电商大促</option>
+                                <option value="earnings">季报/年报</option>
+                                <option value="seasonal">月份效应</option>
+                                <option value="macro">宏观周期</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-body" id="cycles-list">
+                        <div class="loading-shimmer"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page: Sentiment -->
+            <div class="page" id="page-sentiment">
+                <div class="card glass chart-card">
+                    <div class="card-header">
+                        <h2>🔥 搜索热度趋势</h2>
+                        <button class="btn btn-secondary btn-sm" id="btn-refresh-sentiment">
+                            <span class="btn-icon">🔄</span> 刷新热度数据
+                        </button>
+                    </div>
+                    <div class="chart-container chart-container-lg">
+                        <canvas id="sentiment-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/assets/app.js"></script>
+</body>
+</html>
