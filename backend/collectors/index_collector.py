@@ -18,7 +18,8 @@ from backend.config import (
     DB_PATH,
     DEFAULT_STOCK_CODE,
     TWITTER_KEYWORDS,
-    BIRD_COOKIE_SOURCES,
+    TWITTER_AUTH_TOKEN,
+    TWITTER_CT0,
     BIRD_NODE_PATH,
 )
 
@@ -186,12 +187,17 @@ def collect_twitter_sentiment(
         try:
             logger.info(f"[Twitter指数] 拉取关键词: {keyword}")
             
-            # 使用配置中的 cookie sources 拼接命令行参数
-            cookie_flags = " ".join([f"--cookie-source {s}" for s in BIRD_COOKIE_SOURCES])
-            
-            # 动态使用环境变量配置好的 Node 版本和 Cookie Source 参数
-            cmd = f'export PATH="{BIRD_NODE_PATH}:$PATH" && bird search "{keyword}" -n {limit} {cookie_flags} --json'
-            output = subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.DEVNULL)
+            import os
+            # 设置独立的环境变量注入 Token
+            env = os.environ.copy()
+            if TWITTER_AUTH_TOKEN:
+                env["AUTH_TOKEN"] = TWITTER_AUTH_TOKEN
+            if TWITTER_CT0:
+                env["CT0"] = TWITTER_CT0
+                
+            # 动态使用环境变量配置好的 Node 版本和查询参数
+            cmd = f'export PATH="{BIRD_NODE_PATH}:$PATH" && bird search "{keyword}" -n {limit} --json'
+            output = subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.DEVNULL, env=env)
             
             # bird output 是多行的 JSON 对象或一个 JSON 数组
             daily_stats = {}

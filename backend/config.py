@@ -30,5 +30,6 @@ BAIDU_INDEX_KEYWORDS = os.getenv("KEYWORDS", "泡泡玛特,POPMART,labubu,popmar
 
 # ── Twitter / Bird 配置 ──────────────────────────
 TWITTER_KEYWORDS = os.getenv("TWITTER_KEYWORDS", "popmart,labubu").split(",")
-BIRD_COOKIE_SOURCES = os.getenv("BIRD_COOKIE_SOURCES", "safari,chrome").split(",")
+TWITTER_AUTH_TOKEN = os.getenv("TWITTER_AUTH_TOKEN", "")
+TWITTER_CT0 = os.getenv("TWITTER_CT0", "")
 BIRD_NODE_PATH = os.getenv("BIRD_NODE_PATH", "$HOME/.nvm/versions/node/v22.22.2/bin")
