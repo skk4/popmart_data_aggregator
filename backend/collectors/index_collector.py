@@ -199,30 +199,44 @@ def collect_twitter_sentiment(
             cmd = f'export PATH="{BIRD_NODE_PATH}:$PATH" && bird search "{keyword}" -n {limit} --json'
             output = subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.DEVNULL, env=env)
             
-            # bird output 是多行的 JSON 对象或一个 JSON 数组
+            # bird --json 可能输出单个大 JSON 数组
             daily_stats = {}
-            for line in output.strip().split('\\n'):
-                if not line.strip():
-                    continue
+            try:
+                tweets = json.loads(output)
+                if not isinstance(tweets, list):
+                    tweets = [tweets]
+            except Exception as e:
+                logger.error(f"[Twitter指数] JSON解析失败: {e}")
+                tweets = []
+
+            for tweet in tweets:
                 try:
-                    tweet = json.loads(line.strip())
-                    if 'legacy' in tweet:
+                    # 新版 bird 标准格式
+                    if 'likeCount' in tweet or 'replyCount' in tweet:
+                        fav = tweet.get('likeCount', 0)
+                        rt = tweet.get('retweetCount', 0)
+                        reply = tweet.get('replyCount', 0)
+                        created_at = tweet.get('createdAt')
+                    # 旧版/深层结构 fallback
+                    elif 'legacy' in tweet:
                         fav = tweet['legacy'].get('favorite_count', 0)
                         rt = tweet['legacy'].get('retweet_count', 0)
                         reply = tweet['legacy'].get('reply_count', 0)
-                        
                         created_at = tweet['legacy'].get('created_at')
-                        if created_at:
-                            try:
-                                dt = datetime.strptime(created_at, "%a %b %d %H:%M:%S %z %Y")
-                                current_date = dt.strftime("%Y-%m-%d")
-                            except:
-                                current_date = datetime.now().strftime("%Y-%m-%d")
-                        else:
+                    else:
+                        continue
+                        
+                    if created_at:
+                        try:
+                            dt = datetime.strptime(created_at, "%a %b %d %H:%M:%S %z %Y")
+                            current_date = dt.strftime("%Y-%m-%d")
+                        except:
                             current_date = datetime.now().strftime("%Y-%m-%d")
+                    else:
+                        current_date = datetime.now().strftime("%Y-%m-%d")
 
-                        score = 10 + fav + rt * 2 + reply * 3
-                        daily_stats[current_date] = daily_stats.get(current_date, 0) + score
+                    score = 10 + fav + rt * 2 + reply * 3
+                    daily_stats[current_date] = daily_stats.get(current_date, 0) + score
                 except Exception:
                     continue
             
