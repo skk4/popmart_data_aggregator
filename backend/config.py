@@ -4,6 +4,10 @@
 """
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+# 加载 .env 配置文件
+load_dotenv()
 
 # ── 路径 ──────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent

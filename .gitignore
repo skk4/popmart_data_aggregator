@@ -21,3 +21,4 @@ backend/data/popmart.db
 
 # Node (if used later)
 node_modules/
+.env
