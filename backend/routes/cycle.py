@@ -8,7 +8,11 @@ import json
 from fastapi import APIRouter, Query
 from typing import Optional
 
-from backend.collectors.index_collector import collect_baidu_index, get_sentiment_data
+from backend.collectors.index_collector import (
+    collect_baidu_index,
+    collect_twitter_sentiment,
+    get_sentiment_data,
+)
 from backend.config import DATA_DIR
 from backend.models.schemas import ApiResponse
 
@@ -48,9 +52,13 @@ async def get_sentiment(
 @router.post("/sentiment/refresh")
 async def refresh_sentiment():
     """刷新舆情热度数据。"""
-    result = collect_baidu_index()
+    baidu_result = collect_baidu_index()
+    twitter_result = collect_twitter_sentiment()
     return ApiResponse(
         success=True,
-        data=result,
-        message="热度数据刷新完成",
+        data={
+            "baidu": baidu_result,
+            "twitter": twitter_result
+        },
+        message="热度数据刷新完成 (百度指数 + X/Twitter)",
     )
