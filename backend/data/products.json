@@ -1,0 +1,137 @@
+[
+  {
+    "id": "evt_001",
+    "date": "2024-01-12",
+    "title": "LABUBU THE MONSTERS 精灵天团系列发售",
+    "category": "blind_box",
+    "ip_name": "LABUBU",
+    "description": "THE MONSTERS 精灵天团第一弹全球同步发售",
+    "importance": 5
+  },
+  {
+    "id": "evt_002",
+    "date": "2024-03-08",
+    "title": "MOLLY 新年特别版上线",
+    "category": "blind_box",
+    "ip_name": "MOLLY",
+    "description": "MOLLY 龙年新春限定系列",
+    "importance": 4
+  },
+  {
+    "id": "evt_003",
+    "date": "2024-04-19",
+    "title": "SKULLPANDA 温度系列发售",
+    "category": "blind_box",
+    "ip_name": "SKULLPANDA",
+    "description": "SKULLPANDA 全新温度主题系列",
+    "importance": 4
+  },
+  {
+    "id": "evt_004",
+    "date": "2024-05-01",
+    "title": "泡泡玛特×迪士尼联名系列公告",
+    "category": "collaboration",
+    "ip_name": "MOLLY",
+    "description": "MOLLY × 迪士尼公主系列联名盲盒",
+    "importance": 5
+  },
+  {
+    "id": "evt_005",
+    "date": "2024-06-01",
+    "title": "DIMOO 世界旅行第二弹",
+    "category": "blind_box",
+    "ip_name": "DIMOO",
+    "description": "DIMOO World Travel 第二弹系列，618大促同步发售",
+    "importance": 4
+  },
+  {
+    "id": "evt_006",
+    "date": "2024-07-15",
+    "title": "泡泡玛特巴黎旗舰店开业",
+    "category": "store",
+    "ip_name": null,
+    "description": "欧洲首家旗舰店在巴黎香榭丽舍大街开业",
+    "importance": 5
+  },
+  {
+    "id": "evt_007",
+    "date": "2024-08-23",
+    "title": "LABUBU 森林音乐会系列",
+    "category": "blind_box",
+    "ip_name": "LABUBU",
+    "description": "全球爆款 LABUBU 新系列 The Monsters Forest Concert",
+    "importance": 5
+  },
+  {
+    "id": "evt_008",
+    "date": "2024-09-28",
+    "title": "Hirono小野 水果甜心系列",
+    "category": "blind_box",
+    "ip_name": "Hirono",
+    "description": "Hirono小野 Fruit Sweetheart系列",
+    "importance": 3
+  },
+  {
+    "id": "evt_009",
+    "date": "2024-10-25",
+    "title": "泡泡玛特×三丽鸥联名系列",
+    "category": "collaboration",
+    "ip_name": "LABUBU",
+    "description": "LABUBU × Hello Kitty 联名系列全球限量",
+    "importance": 5
+  },
+  {
+    "id": "evt_010",
+    "date": "2024-11-11",
+    "title": "双11限定MOLLY宝石系列",
+    "category": "blind_box",
+    "ip_name": "MOLLY",
+    "description": "双十一特别限定 MOLLY Gem系列+全场促销",
+    "importance": 5
+  },
+  {
+    "id": "evt_011",
+    "date": "2024-12-20",
+    "title": "POP MART 圣诞/新年限定合集",
+    "category": "blind_box",
+    "ip_name": "Multiple",
+    "description": "圣诞新年季多IP限定套装发售",
+    "importance": 4
+  },
+  {
+    "id": "evt_012",
+    "date": "2025-01-17",
+    "title": "LABUBU THE MONSTERS 水壶挂件系列",
+    "category": "blind_box",
+    "ip_name": "LABUBU",
+    "description": "全球热卖的LABUBU水壶挂件新款发售",
+    "importance": 5
+  },
+  {
+    "id": "evt_013",
+    "date": "2025-03-15",
+    "title": "泡泡玛特纽约旗舰店开业",
+    "category": "store",
+    "ip_name": null,
+    "description": "北美首家旗舰店在纽约时代广场开业",
+    "importance": 5
+  },
+  {
+    "id": "evt_014",
+    "date": "2025-04-11",
+    "title": "星星人 Twinkle Twinkle 第二季",
+    "category": "blind_box",
+    "ip_name": "Twinkle Twinkle",
+    "description": "新锐IP星星人第二季系列，增长迅速",
+    "importance": 4
+  },
+  {
+    "id": "evt_015",
+    "date": "2025-06-01",
+    "title": "DIMOO × 环球影城联名",
+    "category": "collaboration",
+    "ip_name": "DIMOO",
+    "description": "DIMOO × 环球影城主题联名系列，618首发",
+    "importance": 5
+  }
+]

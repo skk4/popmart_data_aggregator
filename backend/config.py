@@ -1,0 +1,29 @@
+"""
+项目配置：集中管理所有可配置参数。
+支持通过环境变量覆盖默认值。
+"""
+import os
+from pathlib import Path
+
+# ── 路径 ──────────────────────────────────────────
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+STOCK_DIR = DATA_DIR / "stock_daily"
+DB_PATH = DATA_DIR / "popmart.db"
+
+# 确保数据目录存在
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+STOCK_DIR.mkdir(parents=True, exist_ok=True)
+
+# ── 股票默认配置 ──────────────────────────────────
+DEFAULT_STOCK_CODE = os.getenv("STOCK_CODE", "09992")       # 港股代码
+DEFAULT_STOCK_NAME = os.getenv("STOCK_NAME", "泡泡玛特")
+DEFAULT_YFINANCE_CODE = os.getenv("YF_CODE", "9992.HK")     # yfinance 代码格式
+
+# ── API 配置 ──────────────────────────────────────
+API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_PORT = int(os.getenv("API_PORT", "8000"))
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+
+# ── 百度指数关键词 ─────────────────────────────────
+BAIDU_INDEX_KEYWORDS = os.getenv("BAIDU_KEYWORDS", "泡泡玛特,POPMART,LABUBU").split(",")

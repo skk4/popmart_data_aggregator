@@ -1,0 +1,142 @@
+[
+  {
+    "id": "cyc_001",
+    "name": "年货节/春节大促",
+    "category": "ecommerce",
+    "start_date": "01-10",
+    "end_date": "02-05",
+    "recurrence": "yearly",
+    "impact_level": 4,
+    "description": "各大电商平台年货节，春节前消费高峰"
+  },
+  {
+    "id": "cyc_002",
+    "name": "38女神节",
+    "category": "ecommerce",
+    "start_date": "03-01",
+    "end_date": "03-08",
+    "recurrence": "yearly",
+    "impact_level": 3,
+    "description": "三八女神节电商大促，潮玩/礼品类热销"
+  },
+  {
+    "id": "cyc_003",
+    "name": "618年中大促",
+    "category": "ecommerce",
+    "start_date": "06-01",
+    "end_date": "06-18",
+    "recurrence": "yearly",
+    "impact_level": 5,
+    "description": "年中最大促销节点，天猫/京东/抖音全平台"
+  },
+  {
+    "id": "cyc_004",
+    "name": "双11大促",
+    "category": "ecommerce",
+    "start_date": "11-01",
+    "end_date": "11-11",
+    "recurrence": "yearly",
+    "impact_level": 5,
+    "description": "全球最大购物节，泡泡玛特全渠道爆发"
+  },
+  {
+    "id": "cyc_005",
+    "name": "双12",
+    "category": "ecommerce",
+    "start_date": "12-10",
+    "end_date": "12-12",
+    "recurrence": "yearly",
+    "impact_level": 3,
+    "description": "双十二收尾促销"
+  },
+  {
+    "id": "cyc_006",
+    "name": "年报发布窗口",
+    "category": "earnings",
+    "start_date": "03-20",
+    "end_date": "03-31",
+    "recurrence": "yearly",
+    "impact_level": 5,
+    "description": "港股年度业绩公告期，通常3月下旬发布全年业绩"
+  },
+  {
+    "id": "cyc_007",
+    "name": "中期报告发布窗口",
+    "category": "earnings",
+    "start_date": "08-20",
+    "end_date": "08-31",
+    "recurrence": "yearly",
+    "impact_level": 4,
+    "description": "港股中期业绩公告，半年报"
+  },
+  {
+    "id": "cyc_008",
+    "name": "Q1业绩可能窗口",
+    "category": "earnings",
+    "start_date": "04-15",
+    "end_date": "04-30",
+    "recurrence": "yearly",
+    "impact_level": 2,
+    "description": "部分公司发布Q1运营数据（非强制）"
+  },
+  {
+    "id": "cyc_009",
+    "name": "Q4消费旺季",
+    "category": "seasonal",
+    "start_date": "10-01",
+    "end_date": "12-31",
+    "recurrence": "yearly",
+    "impact_level": 4,
+    "description": "消费类Q4通常业绩最强，国庆+双11+圣诞+元旦"
+  },
+  {
+    "id": "cyc_010",
+    "name": "暑期消费季",
+    "category": "seasonal",
+    "start_date": "07-01",
+    "end_date": "08-31",
+    "recurrence": "yearly",
+    "impact_level": 3,
+    "description": "暑假期间学生群体消费活跃，旅游/潮玩需求旺盛"
+  },
+  {
+    "id": "cyc_011",
+    "name": "美联储利率决议(约)",
+    "category": "macro",
+    "start_date": "01-28",
+    "end_date": "01-29",
+    "recurrence": "yearly",
+    "impact_level": 2,
+    "description": "FOMC 利率决议，影响全球资金成本和消费信心"
+  },
+  {
+    "id": "cyc_012",
+    "name": "中国CPI发布日(月度)",
+    "category": "macro",
+    "start_date": "01-12",
+    "end_date": "01-12",
+    "recurrence": "monthly",
+    "impact_level": 2,
+    "description": "每月10-15号左右发布上月CPI数据，反映消费趋势"
+  },
+  {
+    "id": "cyc_013",
+    "name": "泡泡玛特潮玩展(约)",
+    "category": "ecommerce",
+    "start_date": "09-01",
+    "end_date": "09-05",
+    "recurrence": "yearly",
+    "impact_level": 4,
+    "description": "POP MART 年度潮玩展，重大新品首发+限定款"
+  },
+  {
+    "id": "cyc_014",
+    "name": "圣诞/元旦送礼季",
+    "category": "seasonal",
+    "start_date": "12-15",
+    "end_date": "01-05",
+    "recurrence": "yearly",
+    "impact_level": 4,
+    "description": "圣诞至元旦送礼高峰，海外市场贡献显著"
+  }
+]
