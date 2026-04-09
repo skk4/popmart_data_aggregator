@@ -597,22 +597,32 @@ function renderSentimentChart(data) {
     const ctx = document.getElementById('sentiment-chart');
     if (!ctx || !data || data.length === 0) return;
 
-    // Group by keyword
-    const keywords = {};
+    // Group by keyword + source
+    const series = {};
     data.forEach(d => {
-        if (!keywords[d.keyword]) keywords[d.keyword] = [];
-        keywords[d.keyword].push(d);
+        let label = d.keyword;
+        if (d.source && d.source.includes('twitter')) {
+            label += ' (X/Twitter)';
+        } else {
+            label += ' (Baidu)';
+        }
+        if (!series[label]) series[label] = [];
+        series[label].push(d);
     });
 
-    const colors = [chartColors.purple, chartColors.cyan, chartColors.pink, chartColors.amber, chartColors.green];
-    const datasets = Object.entries(keywords).map(([kw, arr], i) => {
+    const baseColors = [chartColors.cyan, chartColors.purple, chartColors.pink, chartColors.amber, chartColors.green];
+    
+    const datasets = Object.entries(series).map(([label, arr], i) => {
         const sorted = [...arr].sort((a, b) => a.date.localeCompare(b.date));
+        const isTwitter = label.includes('Twitter');
+        // If it's a Twitter serie, use dashed line
         return {
-            label: kw,
+            label: label,
             data: sorted.map(d => ({ x: d.date, y: d.index_value })),
-            borderColor: colors[i % colors.length],
-            backgroundColor: colors[i % colors.length].replace('1)', '0.05)'),
-            borderWidth: 1.5,
+            borderColor: baseColors[i % baseColors.length],
+            backgroundColor: baseColors[i % baseColors.length].replace('1)', '0.05)'),
+            borderWidth: isTwitter ? 2 : 1.5,
+            borderDash: isTwitter ? [5, 5] : [],
             fill: false,
             tension: 0.3,
             pointRadius: 0,
