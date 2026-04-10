@@ -14,7 +14,8 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from backend.config import (
-    BAIDU_INDEX_KEYWORDS,
+    SERPAPI_API_KEY,
+    SERPAPI_TRENDS_KEYWORDS,
     DB_PATH,
     DEFAULT_STOCK_CODE,
     TWITTER_KEYWORDS,
@@ -32,46 +33,67 @@ def _get_conn() -> sqlite3.Connection:
     return conn
 
 
-def collect_baidu_index(
+def collect_serpapi_trends(
     keywords: Optional[List[str]] = None,
-    days: int = 180,
 ) -> dict:
     """
-    采集百度搜索指数数据。
-    注意：akshare 的百度指数接口可能需要登录 cookie，
-    若获取失败会返回模拟数据以便前端展示。
+    采集 Google Trends 数据 (通过 SerpApi)。
     """
-    import akshare as ak
+    import requests
 
     if keywords is None:
-        keywords = BAIDU_INDEX_KEYWORDS
-
-    end_date = datetime.now().strftime("%Y-%m-%d")
-    start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+        keywords = SERPAPI_TRENDS_KEYWORDS
 
     conn = _get_conn()
     total_inserted = 0
     results = {}
 
+    if not SERPAPI_API_KEY:
+        logger.warning("[SerpApi] 未配置 SERPAPI_API_KEY，跳过真实请求并生成模拟数据。")
+        _generate_mock_serpapi_trends(keywords)
+        return {"success": True, "total_inserted": 0, "details": {"mocked": True}}
+
     for keyword in keywords:
         try:
-            logger.info(f"[百度指数] 拉取关键词: {keyword} ({start_date} ~ {end_date})")
-            df = ak.baidu_search_index(
-                word=keyword,
-                start_date=start_date.replace("-", ""),
-                end_date=end_date.replace("-", ""),
-            )
+            logger.info(f"[SerpApi Google Trends] 拉取关键词: {keyword}")
+            url = "https://serpapi.com/search.json"
+            params = {
+                "engine": "google_trends",
+                "q": keyword,
+                "data_type": "TIMESERIES",
+                "api_key": SERPAPI_API_KEY
+            }
+            res = requests.get(url, params=params, timeout=15)
+            data = res.json()
 
-            if df is not None and not df.empty:
+            if "interest_over_time" in data and "timeline_data" in data["interest_over_time"]:
+                timeline = data["interest_over_time"]["timeline_data"]
                 inserted = 0
-                for _, row in df.iterrows():
-                    date_val = str(row.iloc[0])[:10]
-                    index_val = float(row.iloc[1]) if pd.notna(row.iloc[1]) else 0
+                for item in timeline:
+                    # timestamp usually looks like a normal unix timestamp or date string in payload
+                    # example extracted_value: 75
+                    date_val = item.get("date")
+                    try:
+                        # SerpApi Google Trends date logic: sometimes 'Nov 14, 2023', sometimes '1700000000'
+                        if "timestamp" in item:
+                            dt = datetime.fromtimestamp(int(item["timestamp"]))
+                            date_val = dt.strftime("%Y-%m-%d")
+                        else:
+                            # Try parsing string "Jan 4, 2026"
+                            dt = datetime.strptime(date_val, "%b %d, %Y")
+                            date_val = dt.strftime("%Y-%m-%d")
+                    except Exception:
+                        pass # keep what it is or it will be skipped
+
+                    values = item.get("values", [])
+                    if not values: continue
+                    index_val = float(values[0].get("extracted_value", 0))
+
                     try:
                         conn.execute(
                             """INSERT OR REPLACE INTO sentiment_index
                                (keyword, date, index_value, source)
-                               VALUES (?, ?, ?, 'baidu_index')""",
+                               VALUES (?, ?, ?, 'google_trends')""",
                             (keyword, date_val, index_val),
                         )
                         inserted += 1
@@ -80,61 +102,55 @@ def collect_baidu_index(
                 total_inserted += inserted
                 results[keyword] = {"success": True, "inserted": inserted}
             else:
-                results[keyword] = {"success": False, "error": "返回空数据"}
-
+                results[keyword] = {"success": False, "error": data.get("error", "未知错误")}
+                
         except Exception as e:
-            logger.warning(f"[百度指数] {keyword} 获取失败: {e}")
+            logger.warning(f"[SerpApi] {keyword} 获取失败: {e}")
             results[keyword] = {"success": False, "error": str(e)}
 
     conn.commit()
     conn.close()
 
     if total_inserted == 0:
-        # 若全部失败，生成模拟数据以便前端开发
-        logger.info("百度指数全部获取失败，生成模拟热度数据 ...")
-        _generate_mock_sentiment(keywords, days)
+        logger.info("SerpApi 采集失败或为空，启用后备 Mock...")
+        _generate_mock_serpapi_trends(keywords)
 
     return {"success": True, "total_inserted": total_inserted, "details": results}
 
 
-def _generate_mock_sentiment(keywords: List[str], days: int = 180):
-    """生成模拟的热度数据，用于前端开发调试。"""
+def _generate_mock_serpapi_trends(keywords: List[str], days: int = 180):
+    """生成模拟的 Google Trends 数据，用于前端演示。"""
     import random
 
     conn = _get_conn()
     base_date = datetime.now()
 
     for keyword in keywords:
-        base_value = random.randint(500, 3000)
+        base_value = random.randint(30, 80)
         for i in range(days):
             date_val = (base_date - timedelta(days=days - i)).strftime("%Y-%m-%d")
-            # 模拟波动 + 周末低谷 + 节假日高峰
-            day_of_week = (base_date - timedelta(days=days - i)).weekday()
-            weekend_factor = 0.6 if day_of_week >= 5 else 1.0
-            noise = random.gauss(0, base_value * 0.15)
-            # 双11、618 高峰
-            month_day = date_val[5:]
-            promo_factor = 1.0
-            if month_day >= "11-01" and month_day <= "11-11":
-                promo_factor = 2.5
-            elif month_day >= "06-01" and month_day <= "06-18":
-                promo_factor = 2.0
-
-            value = max(0, (base_value + noise) * weekend_factor * promo_factor)
+            
+            # Google Trends 是 0-100 的刻度
+            noise = random.randint(-10, 10)
+            index_val = max(0, min(100, base_value + noise))
+            
+            # 周末降频
+            if (base_date - timedelta(days=days - i)).weekday() >= 5:
+                index_val = int(index_val * 0.7)
 
             try:
                 conn.execute(
                     """INSERT OR REPLACE INTO sentiment_index
                        (keyword, date, index_value, source)
-                       VALUES (?, ?, ?, 'mock')""",
-                    (keyword, date_val, round(value, 1)),
+                       VALUES (?, ?, ?, 'mock_google_trends')""",
+                    (keyword, date_val, index_val),
                 )
             except Exception:
                 pass
 
     conn.commit()
     conn.close()
-    logger.info(f"✅ 已生成 {len(keywords)} 个关键词的模拟热度数据")
+
 
 
 def get_sentiment_data(

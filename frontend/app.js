@@ -604,7 +604,7 @@ function renderSentimentChart(data) {
         if (d.source && d.source.includes('twitter')) {
             label += ' (X/Twitter)';
         } else {
-            label += ' (Baidu)';
+            label += ' (Google Trends)';
         }
         if (!series[label]) series[label] = [];
         series[label].push(d);
