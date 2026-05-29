@@ -32,6 +32,21 @@ async function api(path, options = {}) {
     }
 }
 
+// ── Trading Day Utility ──────────────────────────────
+/**
+ * Given a date string (YYYY-MM-DD) and a sorted array of trading-day date
+ * strings, return the same date if it is already a trading day, otherwise
+ * return the nearest NEXT trading day. Falls back to the original date if no
+ * future trading day exists in the array.
+ */
+function getNextTradingDate(dateStr, tradingDays) {
+    if (!tradingDays || tradingDays.length === 0) return dateStr;
+    if (tradingDays.includes(dateStr)) return dateStr;
+    // Find the first trading day that is strictly after the event date
+    const next = tradingDays.find(d => d > dateStr);
+    return next || dateStr;
+}
+
 // ── Navigation ────────────────────────────────────
 function initNavigation() {
     document.querySelectorAll('.nav-item').forEach(item => {
@@ -94,12 +109,12 @@ async function loadPageData(page) {
 
 // ── Dashboard ─────────────────────────────────────
 async function loadDashboard() {
-    // Load stock data
-    const stockRes = await api('/stock/daily?limit=365');
+    // Load ALL stock history (up to backend 3000 limit) so all product event annotations are visible
+    const stockRes = await api('/stock/daily?limit=3000');
     if (stockRes && stockRes.data) {
         state.stockData = stockRes.data;
         updatePriceDisplay();
-        renderMainChart(state.stockData);
+        // Don't render chart yet — wait for products so annotations show up
     }
 
     // Load overview
@@ -122,12 +137,17 @@ async function loadDashboard() {
         }
     }
 
-    // Load products
+    // Load products first, then render chart so annotations are included
     const prodRes = await api('/products');
     if (prodRes && prodRes.data) {
         state.products = prodRes.data;
         document.getElementById('stat-product-events').textContent = state.products.length;
         renderUpcomingEvents(state.products.slice(0, 6));
+    }
+
+    // Now render chart with products already in state
+    if (state.stockData.length > 0) {
+        renderMainChart(state.stockData);
     }
 
     // Load cycles
@@ -144,7 +164,7 @@ function updatePriceDisplay() {
     const priceEl = document.getElementById('latest-price');
     const changeEl = document.getElementById('price-change');
 
-    priceEl.textContent = '¥' + parseFloat(last.close).toFixed(2);
+    priceEl.textContent = 'HK$' + parseFloat(last.close).toFixed(2);
 
     if (state.stockData.length >= 2) {
         const prev = state.stockData[state.stockData.length - 2];
@@ -200,6 +220,79 @@ const defaultChartOptions = {
     },
 };
 
+// Custom inline plugin: draws vertical event lines directly on canvas
+function buildEventLinesPlugin(products, labels) {
+    // Map each in-range product to the nearest trading-day label index
+    const eventsInRange = [];
+    if (products && products.length > 0 && labels.length > 0) {
+        products.forEach(evt => {
+            if (evt.date >= labels[0] && evt.date <= labels[labels.length - 1]) {
+                let targetDate = labels.includes(evt.date)
+                    ? evt.date
+                    : labels.find(d => d >= evt.date) || labels[labels.length - 1];
+                eventsInRange.push({ ...evt, targetDate });
+            }
+        });
+    }
+
+    return {
+        id: 'eventLines',
+        afterDraw(chart) {
+            if (eventsInRange.length === 0) return;
+            const { ctx: c, chartArea, scales } = chart;
+            const xScale = scales.x;
+            if (!xScale || !chartArea) return;
+
+            c.save();
+            eventsInRange.forEach(evt => {
+                const xIndex = labels.indexOf(evt.targetDate);
+                if (xIndex < 0) return;
+                const x = xScale.getPixelForValue(xIndex);
+
+                // Vertical dashed line
+                const lineColor = evt.category === 'collaboration'
+                    ? 'rgba(236, 72, 153, 0.8)'
+                    : 'rgba(34, 211, 238, 0.8)';
+                c.beginPath();
+                c.setLineDash([4, 4]);
+                c.strokeStyle = lineColor;
+                c.lineWidth = 1;
+                c.moveTo(x, chartArea.top);
+                c.lineTo(x, chartArea.bottom);
+                c.stroke();
+
+                // Label tag at top
+                const label = evt.title.substring(0, 8) + '…';
+                c.setLineDash([]);
+                c.font = '9px Inter, sans-serif';
+                const textW = c.measureText(label).width;
+                const padX = 4, padY = 3;
+                const boxW = textW + padX * 2;
+                const boxH = 14;
+                const boxX = x - boxW / 2;
+                const boxY = chartArea.top + 2;
+
+                c.fillStyle = 'rgba(17, 18, 39, 0.92)';
+                c.beginPath();
+                c.roundRect(boxX, boxY, boxW, boxH, 3);
+                c.fill();
+
+                c.strokeStyle = lineColor;
+                c.lineWidth = 0.8;
+                c.beginPath();
+                c.roundRect(boxX, boxY, boxW, boxH, 3);
+                c.stroke();
+
+                c.fillStyle = '#f1f5f9';
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillText(label, x, boxY + boxH / 2);
+            });
+            c.restore();
+        }
+    };
+}
+
 function renderMainChart(data, canvasId = 'main-chart') {
     if (state.charts[canvasId]) state.charts[canvasId].destroy();
     const ctx = document.getElementById(canvasId);
@@ -208,35 +301,9 @@ function renderMainChart(data, canvasId = 'main-chart') {
     const labels = data.map(d => d.date);
     const closes = data.map(d => d.close);
 
-    // Build annotations for product events
-    const annotations = {};
-    if (state.products && state.products.length > 0) {
-        state.products.forEach((evt, i) => {
-            if (labels.includes(evt.date) || (labels.length > 0 && evt.date >= labels[0] && evt.date <= labels[labels.length - 1])) {
-                annotations['evt' + i] = {
-                    type: 'line',
-                    xMin: evt.date,
-                    xMax: evt.date,
-                    borderColor: evt.category === 'collaboration' ? chartColors.pink : chartColors.cyan,
-                    borderWidth: 1,
-                    borderDash: [4, 4],
-                    label: {
-                        display: true,
-                        content: evt.title.substring(0, 8) + '...',
-                        position: 'start',
-                        backgroundColor: 'rgba(17, 18, 39, 0.9)',
-                        color: '#f1f5f9',
-                        font: { size: 9, family: 'Inter' },
-                        padding: { x: 4, y: 2 },
-                        borderRadius: 4,
-                    }
-                };
-            }
-        });
-    }
-
     state.charts[canvasId] = new Chart(ctx, {
         type: 'line',
+        plugins: [buildEventLinesPlugin(state.products, labels)],
         data: {
             labels,
             datasets: [{
@@ -265,12 +332,11 @@ function renderMainChart(data, canvasId = 'main-chart') {
             ...defaultChartOptions,
             plugins: {
                 ...defaultChartOptions.plugins,
-                annotation: { annotations },
                 tooltip: {
                     ...defaultChartOptions.plugins.tooltip,
                     callbacks: {
                         title: (items) => items[0].label,
-                        label: (item) => '收盘价: ¥' + parseFloat(item.raw).toFixed(2),
+                        label: (item) => '收盘价: HK$' + parseFloat(item.raw).toFixed(2),
                     },
                 },
             },
@@ -330,19 +396,35 @@ function renderUpcomingEvents(events) {
         other: '其他',
     };
 
-    container.innerHTML = events.map(evt => `
+    // Build the sorted list of known trading days from loaded stock data
+    const tradingDays = state.stockData.map(d => d.date).sort();
+
+    // Map each event to its display date and sort descending (newest first)
+    const processedEvents = events.map(evt => {
+        const displayDate = getNextTradingDate(evt.date, tradingDays);
+        return { ...evt, displayDate };
+    }).sort((a, b) => b.displayDate.localeCompare(a.displayDate));
+
+    container.innerHTML = processedEvents.map(evt => {
+        const isNonTrading = evt.displayDate !== evt.date;
+        const adjustBadge = isNonTrading
+            ? `<span class="next-trading-badge" title="原定于 ${evt.date}，因非交易日顺延">🕒 顺延 (原 ${evt.date})</span>`
+            : '';
+        return `
         <div class="event-item">
-            <div class="event-date">${evt.date}</div>
+            <div class="event-date">${evt.displayDate}</div>
             <div class="event-content">
                 <div class="event-title">
                     ${evt.title}
                     <span class="event-badge badge-${evt.category}">${categoryLabels[evt.category] || evt.category}</span>
+                    ${adjustBadge}
                     ${renderStars(evt.importance || 3)}
                 </div>
                 <div class="event-desc">${evt.description || ''}</div>
             </div>
         </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function renderStars(n) {
@@ -388,6 +470,12 @@ async function loadStockPage() {
 
 // ── Page: Products ───────────────────────────────
 async function loadProducts(category = '') {
+    // Ensure trading-day data is available for the next-trading-day badge
+    if (state.stockData.length === 0) {
+        const stockRes = await api('/stock/daily?limit=3000');
+        if (stockRes && stockRes.data) state.stockData = stockRes.data;
+    }
+
     const url = category ? `/products?category=${category}` : '/products';
     const res = await api(url);
     if (res && res.data) {
@@ -411,13 +499,28 @@ function renderProductsList(products) {
         other: '📌 其他',
     };
 
-    container.innerHTML = products.map(evt => `
+    // Build the sorted list of known trading days from loaded stock data
+    const tradingDays = state.stockData.map(d => d.date).sort();
+
+    // Map each product to its display date and sort descending (newest first)
+    const processedProducts = products.map(evt => {
+        const displayDate = getNextTradingDate(evt.date, tradingDays);
+        return { ...evt, displayDate };
+    }).sort((a, b) => b.displayDate.localeCompare(a.displayDate));
+
+    container.innerHTML = processedProducts.map(evt => {
+        const isNonTrading = evt.displayDate !== evt.date;
+        const adjustBadge = isNonTrading
+            ? `<span class="next-trading-badge" title="原定于 ${evt.date}，因非交易日顺延">🕒 顺延 (原 ${evt.date})</span>`
+            : '';
+        return `
         <div class="event-item">
-            <div class="event-date">${evt.date}</div>
+            <div class="event-date">${evt.displayDate}</div>
             <div class="event-content">
                 <div class="event-title">
                     ${evt.title}
                     <span class="event-badge badge-${evt.category}">${categoryLabels[evt.category] || evt.category}</span>
+                    ${adjustBadge}
                     ${renderStars(evt.importance || 3)}
                 </div>
                 <div class="event-desc">
@@ -426,7 +529,8 @@ function renderProductsList(products) {
                 </div>
             </div>
         </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 // ── Page: Finance ────────────────────────────────
