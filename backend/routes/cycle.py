@@ -13,6 +13,8 @@ from backend.collectors.index_collector import (
     collect_twitter_sentiment,
     get_sentiment_data,
 )
+from backend.collectors.apify_collector import collect_apify_social
+
 from backend.config import DATA_DIR
 from backend.models.schemas import ApiResponse
 
@@ -42,7 +44,7 @@ async def get_sentiment(
     keyword: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
-    limit: int = Query(365, ge=1, le=1000),
+    limit: int = Query(5000, ge=1, le=10000),
 ):
     """获取舆情热度数据。"""
     data = get_sentiment_data(keyword, start_date, end_date, limit)
@@ -54,11 +56,13 @@ async def refresh_sentiment():
     """刷新舆情热度数据。"""
     serpapi_result = collect_serpapi_trends()
     twitter_result = collect_twitter_sentiment()
+    apify_result = collect_apify_social()
     return ApiResponse(
         success=True,
         data={
             "search_trends": serpapi_result,
             "twitter": twitter_result,
+            "apify": apify_result,
         },
-        message="热度数据刷新完成 (搜索趋势 + X/Twitter)",
+        message="热度数据刷新完成 (搜索趋势 + X/Twitter + TikTok/IG/FB)",
     )

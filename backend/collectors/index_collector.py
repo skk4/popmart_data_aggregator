@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from backend.config import (
-    SERPAPI_API_KEY,
+    SERPAPI_API_KEYS,
     SERPAPI_TRENDS_KEYWORDS,
     DB_PATH,
     DEFAULT_STOCK_CODE,
@@ -37,9 +37,10 @@ def collect_serpapi_trends(
     keywords: Optional[List[str]] = None,
 ) -> dict:
     """
-    采集 Google Trends 数据 (通过 SerpApi)。
+    采集 Google Trends 数据 (通过 SerpApi) - 带有防超额轮换机制。
     """
     import requests
+    from backend.utils.key_manager import serpapi_manager
 
     if keywords is None:
         keywords = SERPAPI_TRENDS_KEYWORDS
@@ -48,73 +49,89 @@ def collect_serpapi_trends(
     total_inserted = 0
     results = {}
 
-    if not SERPAPI_API_KEY:
-        logger.warning("[SerpApi] 未配置 SERPAPI_API_KEY，跳过真实请求并生成模拟数据。")
+    if serpapi_manager.is_all_exhausted():
+        logger.warning("[SerpApi] 没有任何可用的 API Key，跳过真实请求并生成模拟数据。")
         _generate_mock_serpapi_trends(keywords)
         return {"success": True, "total_inserted": 0, "details": {"mocked": True}}
 
     for keyword in keywords:
-        try:
-            logger.info(f"[SerpApi Google Trends] 拉取关键词: {keyword}")
-            url = "https://serpapi.com/search.json"
-            params = {
-                "engine": "google_trends",
-                "q": keyword,
-                "data_type": "TIMESERIES",
-                "api_key": SERPAPI_API_KEY
-            }
-            res = requests.get(url, params=params, timeout=15)
-            data = res.json()
-
-            if "interest_over_time" in data and "timeline_data" in data["interest_over_time"]:
-                timeline = data["interest_over_time"]["timeline_data"]
-                inserted = 0
-                for item in timeline:
-                    # timestamp usually looks like a normal unix timestamp or date string in payload
-                    # example extracted_value: 75
-                    date_val = item.get("date")
-                    try:
-                        # SerpApi Google Trends date logic: sometimes 'Nov 14, 2023', sometimes '1700000000'
-                        if "timestamp" in item:
-                            dt = datetime.fromtimestamp(int(item["timestamp"]))
-                            date_val = dt.strftime("%Y-%m-%d")
-                        else:
-                            # Try parsing string "Jan 4, 2026"
-                            dt = datetime.strptime(date_val, "%b %d, %Y")
-                            date_val = dt.strftime("%Y-%m-%d")
-                    except Exception:
-                        pass # keep what it is or it will be skipped
-
-                    values = item.get("values", [])
-                    if not values: continue
-                    index_val = float(values[0].get("extracted_value", 0))
-
-                    try:
-                        conn.execute(
-                            """INSERT OR REPLACE INTO sentiment_index
-                               (keyword, date, index_value, source)
-                               VALUES (?, ?, ?, 'google_trends')""",
-                            (keyword, date_val, index_val),
-                        )
-                        inserted += 1
-                    except Exception:
-                        pass
-                total_inserted += inserted
-                results[keyword] = {"success": True, "inserted": inserted}
-            else:
-                results[keyword] = {"success": False, "error": data.get("error", "未知错误")}
+        success_for_keyword = False
+        
+        while not serpapi_manager.is_all_exhausted() and not success_for_keyword:
+            current_key = serpapi_manager.get_current_key()
+            
+            try:
+                logger.info(f"[SerpApi Google Trends] 拉取关键词: {keyword} (Using Key: {current_key[:6]}...)")
+                url = "https://serpapi.com/search.json"
+                params = {
+                    "engine": "google_trends",
+                    "q": keyword,
+                    "data_type": "TIMESERIES",
+                    "api_key": current_key
+                }
+                res = requests.get(url, params=params, timeout=15)
+                data = res.json()
                 
-        except Exception as e:
-            logger.warning(f"[SerpApi] {keyword} 获取失败: {e}")
-            results[keyword] = {"success": False, "error": str(e)}
+                # Check for rate limiting / exhaustion explicitly
+                if "error" in data and ("exhausted" in data["error"].lower() or "limit" in data["error"].lower()):
+                    logger.warning(f"[SerpApi] Key {current_key[:6]} 遇额度枯竭: {data['error']}。执行轮换。")
+                    serpapi_manager.mark_exhausted(current_key)
+                    continue # loop back to top and try next key
+                elif res.status_code == 429:
+                    logger.warning(f"[SerpApi] Key {current_key[:6]} 遭遇 429 高频封锁 HTTP报错。执行轮换。")
+                    serpapi_manager.mark_exhausted(current_key)
+                    continue
+                
+                # Normal parse
+                if "interest_over_time" in data and "timeline_data" in data["interest_over_time"]:
+                    timeline = data["interest_over_time"]["timeline_data"]
+                    inserted = 0
+                    for item in timeline:
+                        date_val = item.get("date")
+                        try:
+                            if "timestamp" in item:
+                                dt = datetime.fromtimestamp(int(item["timestamp"]))
+                                date_val = dt.strftime("%Y-%m-%d")
+                            else:
+                                dt = datetime.strptime(date_val, "%b %d, %Y")
+                                date_val = dt.strftime("%Y-%m-%d")
+                        except Exception:
+                            pass 
+
+                        values = item.get("values", [])
+                        if not values: continue
+                        index_val = float(values[0].get("extracted_value", 0))
+
+                        try:
+                            conn.execute(
+                                """INSERT OR REPLACE INTO sentiment_index
+                                   (keyword, date, index_value, source)
+                                   VALUES (?, ?, ?, 'google_trends')""",
+                                (keyword, date_val, index_val),
+                            )
+                            inserted += 1
+                        except Exception:
+                            pass
+                    total_inserted += inserted
+                    results[keyword] = {"success": True, "inserted": inserted}
+                    success_for_keyword = True
+                else:
+                    results[keyword] = {"success": False, "error": data.get("error", "非额度类的未知故障")}
+                    break # Usually other error formats, dont burn key blindly
+
+            except Exception as e:
+                logger.warning(f"[SerpApi] {keyword} 发生请求异常: {e}")
+                results[keyword] = {"success": False, "error": str(e)}
+                break # Some network issue, stop trying this keyword for now
 
     conn.commit()
     conn.close()
 
     if total_inserted == 0:
-        logger.info("SerpApi 采集失败或为空，启用后备 Mock...")
+        logger.warning("🚨 [SerpApi] 采集完全失败或全局超限，无数据产出，启动后备 Mock...")
         _generate_mock_serpapi_trends(keywords)
 
+    logger.info(f"💾 [SerpApi] 最终写入总数: {total_inserted}")
     return {"success": True, "total_inserted": total_inserted, "details": results}
 
 
@@ -178,8 +195,10 @@ def get_sentiment_data(
     query += " ORDER BY date DESC LIMIT ?"
     params.append(limit)
 
+    logger.info(f"📂 [DB Query] 获取舆情数据. Keyword: {keyword}, SQL: {query}, Params: {params}")
     rows = conn.execute(query, params).fetchall()
     conn.close()
+    logger.info(f"📈 [DB Query] 返回记录数: {len(rows)}")
     return [dict(r) for r in rows]
 
 

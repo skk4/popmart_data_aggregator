@@ -40,8 +40,8 @@ async def list_products(
         products = [p for p in products if p.get("category") == category]
     if ip_name:
         products = [p for p in products if p.get("ip_name") == ip_name]
-    # 按日期排序
-    products.sort(key=lambda x: x.get("date", ""))
+    # 按日期倒序排序（最新的在前）
+    products.sort(key=lambda x: x.get("date", ""), reverse=True)
     return ApiResponse(data=products, message=f"共 {len(products)} 个事件")
 
 

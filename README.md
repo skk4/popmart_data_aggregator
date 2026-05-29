@@ -2,6 +2,14 @@
 
 上市公司数据收集聚合平台 — 以泡泡玛特 (09992.HK) 为首个案例
 
+## 🖥️ 界面预览
+
+### 仪表盘 (Dashboard)
+![仪表盘](assets/dashboard.png)
+
+### 舆情热度 (Sentiment Trends)
+![舆情热度](assets/sentiment.png)
+
 ## 📊 功能模块
 
 | 模块 | 说明 | 数据源 |

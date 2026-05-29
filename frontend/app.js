@@ -113,6 +113,12 @@ async function loadDashboard() {
             const rev = d.latest_finance.revenue;
             document.getElementById('stat-latest-revenue').textContent =
                 rev > 1e8 ? (rev / 1e8).toFixed(1) + '亿' : (rev / 1e4).toFixed(0) + '万';
+            
+            // Add date label to the revenue stat
+            const dateLabel = document.querySelector('#stat-latest-revenue').parentElement.querySelector('.stat-label');
+            if (dateLabel) {
+                dateLabel.innerHTML = `最近营收 <small style="opacity: 0.7; font-size: 0.8em;">(${d.latest_finance.report_date})</small>`;
+            }
         }
     }
 
@@ -121,7 +127,7 @@ async function loadDashboard() {
     if (prodRes && prodRes.data) {
         state.products = prodRes.data;
         document.getElementById('stat-product-events').textContent = state.products.length;
-        renderUpcomingEvents(state.products.slice(-6));
+        renderUpcomingEvents(state.products.slice(0, 6));
     }
 
     // Load cycles
@@ -157,6 +163,9 @@ const chartColors = {
     pink: 'rgba(236, 72, 153, 1)',
     green: 'rgba(52, 211, 153, 1)',
     amber: 'rgba(251, 191, 36, 1)',
+    blue: 'rgba(59, 130, 246, 1)',
+    gray: 'rgba(156, 163, 175, 1)',
+    red: 'rgba(239, 68, 68, 1)',
     grid: 'rgba(148, 163, 184, 0.06)',
     gridBorder: 'rgba(148, 163, 184, 0.1)',
     text: 'rgba(148, 163, 184, 0.6)',
@@ -527,6 +536,15 @@ function renderFinanceChart(reports) {
             },
             scales: {
                 ...defaultChartOptions.scales,
+                x: {
+                    ...defaultChartOptions.scales.x,
+                    ticks: {
+                        ...defaultChartOptions.scales.x.ticks,
+                        autoSkip: true,
+                        maxRotation: 0,
+                        minRotation: 0,
+                    }
+                },
                 y: { ...defaultChartOptions.scales.y, ticks: { ...defaultChartOptions.scales.y.ticks, callback: v => v + '亿' } },
             },
         },
@@ -577,15 +595,23 @@ function renderFullCyclesList(cycles) {
 
 // ── Page: Sentiment ──────────────────────────────
 async function loadSentiment() {
-    const res = await api('/sentiment?limit=365');
+    console.log('📡 [Sentiment] Loading data from API...');
+    const res = await api('/sentiment?limit=5000');
     if (res && res.data) {
+        console.log(`✅ [Sentiment] Received ${res.data.length} records.`);
+        if (res.data.length > 0) {
+            console.table(res.data.slice(0, 5)); // Print first 5 for review
+        }
         state.sentimentData = res.data;
         renderSentimentChart(state.sentimentData);
     } else {
+        console.warn('⚠️ [Sentiment] No data found, triggering refresh...');
         // Trigger mock data generation
-        await api('/sentiment/refresh', { method: 'POST' });
-        const retry = await api('/sentiment?limit=365');
+        const refreshRes = await api('/sentiment/refresh', { method: 'POST' });
+        console.log('🔄 [Sentiment] Refresh result:', refreshRes);
+        const retry = await api('/sentiment?limit=5000');
         if (retry && retry.data) {
+            console.log(`✅ [Sentiment] Received ${retry.data.length} records after refresh.`);
             state.sentimentData = retry.data;
             renderSentimentChart(state.sentimentData);
         }
@@ -599,30 +625,88 @@ function renderSentimentChart(data) {
 
     // Group by keyword + source
     const series = {};
+    const sourceCounts = {};
+    
     data.forEach(d => {
         let label = d.keyword;
+        let sourceKey = 'general';
+        
         if (d.source && d.source.includes('twitter')) {
             label += ' (X/Twitter)';
+            sourceKey = 'twitter';
+        } else if (d.source && d.source.includes('tiktok')) {
+            label += ' (TikTok)';
+            sourceKey = 'tiktok';
+        } else if (d.source && d.source.includes('instagram')) {
+            label += ' (Instagram)';
+            sourceKey = 'instagram';
+        } else if (d.source && d.source.includes('facebook')) {
+            label += ' (Facebook)';
+            sourceKey = 'facebook';
+        } else if (d.source && d.source.includes('xiaohongshu')) {
+            label += ' (小红书/RedNote)';
+            sourceKey = 'xiaohongshu';
         } else {
             label += ' (Google Trends)';
+            sourceKey = 'google';
         }
-        if (!series[label]) series[label] = [];
-        series[label].push(d);
+        
+        sourceCounts[sourceKey] = (sourceCounts[sourceKey] || 0) + 1;
+        
+        if (!series[label]) series[label] = { data: [], sourceKey: sourceKey };
+        series[label].data.push(d);
     });
 
-    const baseColors = [chartColors.cyan, chartColors.purple, chartColors.pink, chartColors.amber, chartColors.green];
-    
-    const datasets = Object.entries(series).map(([label, arr], i) => {
-        const sorted = [...arr].sort((a, b) => a.date.localeCompare(b.date));
-        const isTwitter = label.includes('Twitter');
-        // If it's a Twitter serie, use dashed line
+    console.log('📊 [Sentiment Chart] Data distribution by source:', sourceCounts);
+
+    const datasets = Object.entries(series).map(([label, info], i) => {
+        const sorted = [...info.data].sort((a, b) => a.date.localeCompare(b.date));
+        
+        // Define styles per source
+        let borderColor = chartColors.cyan;
+        let borderDash = [];
+        let borderWidth = 1.5;
+
+        switch(info.sourceKey) {
+            case 'twitter':
+                borderColor = chartColors.cyan;
+                borderDash = [5, 5];
+                borderWidth = 2;
+                break;
+            case 'tiktok':
+                borderColor = chartColors.gray;
+                borderDash = [2, 2];
+                borderWidth = 2;
+                break;
+            case 'instagram':
+                borderColor = chartColors.pink;
+                borderDash = [];
+                borderWidth = 2;
+                break;
+            case 'facebook':
+                borderColor = chartColors.blue;
+                borderDash = [10, 5];
+                borderWidth = 1.5;
+                break;
+            case 'xiaohongshu':
+                borderColor = chartColors.red;
+                borderDash = [8, 4];
+                borderWidth = 2;
+                break;
+            default: // google trends
+                borderColor = chartColors.purple;
+                borderDash = [];
+                borderWidth = 1.5;
+                break;
+        }
+
         return {
             label: label,
             data: sorted.map(d => ({ x: d.date, y: d.index_value })),
-            borderColor: baseColors[i % baseColors.length],
-            backgroundColor: baseColors[i % baseColors.length].replace('1)', '0.05)'),
-            borderWidth: isTwitter ? 2 : 1.5,
-            borderDash: isTwitter ? [5, 5] : [],
+            borderColor: borderColor,
+            backgroundColor: borderColor.replace('1)', '0.05)'),
+            borderWidth: borderWidth,
+            borderDash: borderDash,
             fill: false,
             tension: 0.3,
             pointRadius: 0,

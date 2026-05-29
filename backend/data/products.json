@@ -133,5 +133,41 @@
     "ip_name": "DIMOO",
     "description": "DIMOO × 环球影城主题联名系列，618首发",
     "importance": 5
+  },
+  {
+    "id": "evt_016",
+    "date": "2025-08-15",
+    "title": "LABUBU THE MONSTERS 户外系列",
+    "category": "blind_box",
+    "ip_name": "LABUBU",
+    "description": "夏季户外探险主题，全球同步发售",
+    "importance": 4
+  },
+  {
+    "id": "evt_017",
+    "date": "2025-11-11",
+    "title": "泡泡玛特 15 周年特展",
+    "category": "store",
+    "ip_name": null,
+    "description": "北京/上海双城庆典，十五周年限定盲盒发售",
+    "importance": 5
+  },
+  {
+    "id": "evt_018",
+    "date": "2025-12-24",
+    "title": "MOLLY 圣诞胡桃夹子系列",
+    "category": "blind_box",
+    "ip_name": "MOLLY",
+    "description": "2025圣诞节日限定，包含特别隐藏款",
+    "importance": 4
+  },
+  {
+    "id": "evt_019",
+    "date": "2026-02-14",
+    "title": "SKULLPANDA 浪漫主义系列",
+    "category": "blind_box",
+    "ip_name": "SKULLPANDA",
+    "description": "2026情人节限定，探索爱与孤独的主题",
+    "importance": 4
   }
 ]
